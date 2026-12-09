@@ -1,0 +1,129 @@
+@model CafeWeb.Models.Order
+
+@{
+    ViewData["Title"] = $"Đơn hàng #{Model.OrderId} - Cà Phê Nắng";
+    var statusBadgeClass = Model.Status.Contains("Hoàn thành") || Model.Status.Contains("Đã thanh toán")
+        ? "bg-success"
+        : Model.Status.Contains("hủy") || Model.Status.Contains("thất bại") || Model.Status.Contains("không hợp lệ")
+            ? "bg-danger"
+            : Model.Status.Contains("pha chế") || Model.Status.Contains("giao")
+                ? "bg-primary"
+                : Model.Status.Contains("Chờ thanh toán")
+                    ? "bg-warning text-dark"
+                    : "bg-secondary";
+}
+
+<section class="checkout-hero mb-4 d-flex flex-wrap justify-content-between align-items-end gap-3" data-realtime-order-id="@Model.OrderId">
+    <div>
+        <span class="checkout-hero__eyebrow">Đơn hàng #@Model.OrderId</span>
+        <h1 class="checkout-hero__title">Chi tiết đơn hàng</h1>
+        <p class="checkout-hero__subtitle">Đặt lúc @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm") · Đồng bộ trạng thái realtime</p>
+    </div>
+    <div>
+        <span class="badge @statusBadgeClass fs-6 px-3 py-2 rounded-pill" data-order-status="@Model.OrderId" data-badge-size="lg">@Model.Status</span>
+    </div>
+</section>
+
+<div class="row g-4 align-items-start">
+    <div class="col-lg-7">
+        <div class="checkout-card mb-4">
+            <div class="checkout-card__header">
+                <span class="checkout-step">1</span>
+                <div>
+                    <h2 class="checkout-card__title">Thông tin khách hàng</h2>
+                    <p class="checkout-card__desc">Thông tin giao hàng và phương thức thanh toán.</p>
+                </div>
+            </div>
+
+            <div class="order-meta-grid">
+                <div class="order-meta-item">
+                    <span class="order-meta-item__label">Khách hàng</span>
+                    <span class="order-meta-item__value">@Model.CustomerName</span>
+                </div>
+                <div class="order-meta-item">
+                    <span class="order-meta-item__label">Số điện thoại</span>
+                    <span class="order-meta-item__value">@Model.Phone</span>
+                </div>
+                <div class="order-meta-item" style="grid-column: 1 / -1;">
+                    <span class="order-meta-item__label">Địa chỉ</span>
+                    <span class="order-meta-item__value">@Model.Address</span>
+                </div>
+                <div class="order-meta-item">
+                    <span class="order-meta-item__label">Thanh toán</span>
+                    <span class="order-meta-item__value">@(Model.IsVnPay ? "Cổng thanh toán VNPay" : "Tiền mặt khi nhận hàng")</span>
+                </div>
+                <div class="order-meta-item">
+                    <span class="order-meta-item__label">Trạng thái</span>
+                    <span class="order-meta-item__value" data-order-status-text="@Model.OrderId">@Model.Status</span>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.IsVnPay)
+        {
+            <div class="checkout-card">
+                <div class="checkout-card__header">
+                    <span class="checkout-step">2</span>
+                    <div>
+                        <h2 class="checkout-card__title">Giao dịch VNPay</h2>
+                        <p class="checkout-card__desc">Thông tin thanh toán trực tuyến được lưu trong hệ thống.</p>
+                    </div>
+                </div>
+
+                <div class="order-meta-grid">
+                    <div class="order-meta-item">
+                        <span class="order-meta-item__label">Mã giao dịch VNPay</span>
+                        <span class="order-meta-item__value">@(string.IsNullOrWhiteSpace(Model.VnPayTransactionNo) ? "Chưa có" : Model.VnPayTransactionNo)</span>
+                    </div>
+                    <div class="order-meta-item">
+                        <span class="order-meta-item__label">Mã phản hồi</span>
+                        <span class="order-meta-item__value">@(string.IsNullOrWhiteSpace(Model.VnPayResponseCode) ? "Đang chờ" : Model.VnPayResponseCode)</span>
+                    </div>
+                    @if (Model.PaidAt.HasValue)
+                    {
+                        <div class="order-meta-item" style="grid-column: 1 / -1;">
+                            <span class="order-meta-item__label">Thời gian thanh toán</span>
+                            <span class="order-meta-item__value">@Model.PaidAt.Value.ToString("dd/MM/yyyy HH:mm:ss")</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <aside class="checkout-summary">
+            <div class="checkout-summary__head">
+                <h2 class="checkout-card__title mb-0">Sản phẩm đã đặt</h2>
+                <span class="checkout-summary__count">@Model.Items.Sum(x => x.Quantity) món</span>
+            </div>
+
+            <div class="checkout-summary__items">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="checkout-summary__item">
+                        <div>
+                            <div class="checkout-summary__item-name">@item.Name</div>
+                            <div class="checkout-summary__item-meta">SL: @item.Quantity × @item.Price.ToString("N0") ₫</div>
+                        </div>
+                        <div class="checkout-summary__item-total">@item.Total.ToString("N0") ₫</div>
+                    </div>
+                }
+            </div>
+
+            <div class="checkout-summary__breakdown">
+                <div class="checkout-summary__total">
+                    <span>Tổng đơn hàng</span>
+                    <strong>@Model.Total.ToString("N0") ₫</strong>
+                </div>
+            </div>
+
+            <a asp-controller="Orders" asp-action="Index" class="btn btn-coffee w-100 btn-lg mt-3">
+                Quay lại lịch sử đơn hàng
+            </a>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary w-100 mt-2">
+                Đặt thêm món
+            </a>
+        </aside>
+    </div>
+</div>

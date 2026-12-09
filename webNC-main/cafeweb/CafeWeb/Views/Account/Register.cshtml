@@ -1,0 +1,56 @@
+@model CafeWeb.Models.RegisterViewModel
+
+@{
+    ViewData["Title"] = "Đăng ký";
+}
+
+<section class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-card__intro">
+            <span class="auth-card__eyebrow">Gia nhập quán</span>
+            <h1>Tạo tài khoản</h1>
+            <p>Tạo tài khoản để đặt món nhanh hơn và lưu lại những hương vị bạn yêu thích.</p>
+        </div>
+
+        <form asp-action="Register" method="post" class="auth-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="auth-validation"></div>
+
+            <div class="auth-form__group">
+                <label asp-for="FullName"></label>
+                <input asp-for="FullName" class="form-control auth-input" placeholder="Nguyen Van A" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="auth-form__group">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="form-control auth-input" placeholder="you@example.com" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="auth-form__group">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="form-control auth-input" placeholder="Tối thiểu 13 ký tự (hoa, thường, số, ký tự đặc biệt)" />
+                <small class="text-muted">Yêu cầu: &gt; 12 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.</small>
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <div class="auth-form__group">
+                <label asp-for="ConfirmPassword"></label>
+                <input asp-for="ConfirmPassword" class="form-control auth-input" placeholder="Nhap lai mat khau" />
+                <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-dark auth-submit">Đăng ký</button>
+
+            <p class="auth-switch">
+                Đã có tài khoản?
+                <a asp-controller="Account" asp-action="Login">Đăng nhập</a>
+            </p>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

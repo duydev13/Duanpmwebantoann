@@ -1,0 +1,27 @@
+# Build & IDE artifacts
+bin/
+obj/
+.vs/
+.vscode/
+.DS_Store
+*.user
+*.suo
+*.log
+cafeweb.zip
+
+# Local NuGet & runtime caches
+.nuget/
+.local/
+Library/
+
+# Sensitive keys, secrets, databases, logs & backups (KHÔNG ĐƯỢC COMMIT)
+.aspnet/
+App_Data/
+DataProtection-Keys/
+appsettings.Local.json
+*.db
+*.db-shm
+*.db-wal
+*.bak
+logs/
+backups/

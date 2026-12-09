@@ -1,0 +1,181 @@
+@model CafeWeb.Models.Order
+
+@{
+    ViewData["Title"] = "Xác nhận đơn hàng - Cà Phê Nắng";
+    var hasError = ViewBag.PaymentError is string;
+    var statusBadgeClass = Model.Status.Contains("Đã thanh toán")
+        ? "bg-success"
+        : Model.Status.Contains("thất bại") || Model.Status.Contains("không hợp lệ")
+            ? "bg-danger"
+            : Model.Status.Contains("Chờ thanh toán")
+                ? "bg-warning text-dark"
+                : "bg-secondary";
+}
+
+@if (ViewBag.PaymentError is string paymentError)
+{
+    <div class="alert alert-danger mb-4" role="alert">
+        @paymentError
+    </div>
+}
+@if (ViewBag.PaymentSuccess is string paymentSuccess)
+{
+    <div class="alert alert-success mb-4 fw-semibold" role="alert">
+        @paymentSuccess
+    </div>
+}
+
+<section class="status-banner @(hasError ? "status-banner--danger" : "") mb-4" @(Model.IsSavedToHistory ? $"data-realtime-order-id=\"{Model.OrderId}\"" : "")>
+    <div class="status-banner__icon" aria-hidden="true">
+        @if (hasError)
+        {
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="15" y1="9" x2="9" y2="15" />
+                <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+        }
+        else
+        {
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+            </svg>
+        }
+    </div>
+    <div>
+        <span class="checkout-hero__eyebrow">@(Model.IsSavedToHistory ? $"Đơn hàng #{Model.OrderId}" : "Đơn hàng khách (không lưu lịch sử)")</span>
+        <h1 class="status-banner__title">@(hasError ? "Thanh toán chưa hoàn tất" : (Model.IsVnPay && Model.PaidAt.HasValue ? "Thanh toán VNPay thành công!" : "Đặt hàng thành công!"))</h1>
+        <p class="status-banner__subtitle">
+            Cảm ơn bạn đã tin tưởng Cà Phê Nắng. Trạng thái hiện tại: <span class="badge @statusBadgeClass ms-1" @(Model.IsSavedToHistory ? $"data-order-status=\"{Model.OrderId}\"" : "")>@Model.Status</span>
+            @if (!Model.IsSavedToHistory)
+            {
+                <span class="d-block mt-1 small">Bạn đang đặt ở chế độ chưa đăng nhập nên đơn hàng này không được lưu vào lịch sử tài khoản.</span>
+            }
+        </p>
+    </div>
+</section>
+
+<div class="row g-4 align-items-start">
+    <div class="col-lg-7">
+        <div class="checkout-card mb-4">
+            <div class="checkout-card__header">
+                <span class="checkout-step">1</span>
+                <div>
+                    <h2 class="checkout-card__title">Thông tin nhận hàng</h2>
+                    <p class="checkout-card__desc">Chi tiết người nhận và hình thức thanh toán đã chọn.</p>
+                </div>
+            </div>
+
+            <div class="order-meta-grid">
+                <div class="order-meta-item">
+                    <span class="order-meta-item__label">Khách hàng</span>
+                    <span class="order-meta-item__value">@Model.CustomerName</span>
+                </div>
+                <div class="order-meta-item">
+                    <span class="order-meta-item__label">Số điện thoại</span>
+                    <span class="order-meta-item__value">@Model.Phone</span>
+                </div>
+                <div class="order-meta-item" style="grid-column: 1 / -1;">
+                    <span class="order-meta-item__label">Địa chỉ giao hàng</span>
+                    <span class="order-meta-item__value">@Model.Address</span>
+                </div>
+                <div class="order-meta-item">
+                    <span class="order-meta-item__label">Phương thức</span>
+                    <span class="order-meta-item__value">@(Model.IsVnPay ? "Cổng thanh toán VNPay" : "Tiền mặt khi nhận hàng")</span>
+                </div>
+                <div class="order-meta-item">
+                    <span class="order-meta-item__label">Trạng thái</span>
+                    <span class="order-meta-item__value" @(Model.IsSavedToHistory ? $"data-order-status-text=\"{Model.OrderId}\"" : "")>@Model.Status</span>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.IsVnPay)
+        {
+            <div class="checkout-card">
+                <div class="checkout-card__header">
+                    <span class="checkout-step">2</span>
+                    <div>
+                        <h2 class="checkout-card__title">Thông tin giao dịch VNPay</h2>
+                        <p class="checkout-card__desc">Kết quả đối soát được trả về từ cổng thanh toán VNPay.</p>
+                    </div>
+                </div>
+
+                <div class="order-meta-grid">
+                    <div class="order-meta-item">
+                        <span class="order-meta-item__label">Mã đơn VNPay</span>
+                        <span class="order-meta-item__value">#@Model.OrderId</span>
+                    </div>
+                    <div class="order-meta-item">
+                        <span class="order-meta-item__label">Mã giao dịch</span>
+                        <span class="order-meta-item__value">@(string.IsNullOrWhiteSpace(Model.VnPayTransactionNo) ? "Đang chờ" : Model.VnPayTransactionNo)</span>
+                    </div>
+                    @if (Model.PaidAt.HasValue)
+                    {
+                        <div class="order-meta-item" style="grid-column: 1 / -1;">
+                            <span class="order-meta-item__label">Thời gian thanh toán</span>
+                            <span class="order-meta-item__value">@Model.PaidAt.Value.ToString("dd/MM/yyyy HH:mm:ss")</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <aside class="checkout-summary">
+            <div class="checkout-summary__head">
+                <h2 class="checkout-card__title mb-0">Chi tiết món</h2>
+                <span class="checkout-summary__count">@Model.Items.Sum(x => x.Quantity) món</span>
+            </div>
+
+            <div class="checkout-summary__items">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="checkout-summary__item">
+                        <div>
+                            <div class="checkout-summary__item-name">@item.Name</div>
+                            <div class="checkout-summary__item-meta">SL: @item.Quantity × @item.Price.ToString("N0") ₫</div>
+                        </div>
+                        <div class="checkout-summary__item-total">@item.Total.ToString("N0") ₫</div>
+                    </div>
+                }
+            </div>
+
+            <div class="checkout-summary__breakdown">
+                <div class="checkout-summary__row">
+                    <span>Phí giao hàng</span>
+                    <span class="text-success fw-semibold">Miễn phí</span>
+                </div>
+                <div class="checkout-summary__total">
+                    <span>Tổng đơn hàng</span>
+                    <strong>@Model.Total.ToString("N0") ₫</strong>
+                </div>
+            </div>
+
+            @if (Model.IsSavedToHistory)
+            {
+                <a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId" class="btn btn-coffee w-100 btn-lg mt-3">
+                    Xem chi tiết đơn hàng
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login" class="btn btn-coffee w-100 btn-lg mt-3">
+                    Đăng nhập để lưu lịch sử lần sau
+                </a>
+            }
+            <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary w-100 mt-2">
+                Trở lại thực đơn
+            </a>
+        </aside>
+    </div>
+</div>
+
+@if (Model.IsSavedToHistory && Model.IsVnPay && !Model.PaidAt.HasValue && Model.Status.Contains("Chờ thanh toán"))
+{
+    <div data-order-poll-url="@Url.Action("OrderStatus", "Cart", new { id = Model.OrderId })"></div>
+    @section Scripts {
+        <script src="~/js/order-poll.js" asp-append-version="true"></script>
+    }
+}

@@ -1,0 +1,113 @@
+@model CafeWeb.Models.ChangePasswordViewModel
+@using CafeWeb.Models
+@using CafeWeb.Security
+
+@{
+    ViewData["Title"] = "Bảo mật tài khoản - Cà Phê Nắng";
+    var user = ViewBag.User as User;
+    var daysSinceChange = ViewBag.DaysSincePasswordChange is int d ? d : 0;
+    var setup = ViewBag.TwoFactorSetup as TwoFactorSetupViewModel ?? new TwoFactorSetupViewModel();
+    var isAdmin = string.Equals(user?.Role, SecurityRoles.Admin, StringComparison.OrdinalIgnoreCase);
+}
+
+<section class="checkout-hero mb-4">
+    <span class="checkout-hero__eyebrow">Account Hardening · MFA &amp; Password Policy</span>
+    <h1 class="checkout-hero__title">Bảo mật tài khoản</h1>
+    <p class="checkout-hero__subtitle">Quản lý mật khẩu mạnh (&gt;12 ký tự), chu kỳ đổi mật khẩu 90 ngày và xác thực đa nhân tố (TOTP 2FA).</p>
+</section>
+
+@if (TempData["NewBackupCodes"] is string backupCodes)
+{
+    <div class="alert alert-warning mb-4" role="alert">
+        <h5 class="alert-heading fw-bold">Mã khôi phục 2FA dự phòng (chỉ hiển thị 1 lần)</h5>
+        <p class="mb-1">Hãy lưu trữ ngoại tuyến các mã sau để dùng khi mất điện thoại:</p>
+        <code class="fs-6 d-block p-2 bg-white rounded border">@backupCodes</code>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="checkout-card h-100">
+            <h2 class="h5 fw-bold mb-2">1. Đổi mật khẩu mạnh</h2>
+            <p class="small text-muted mb-3">
+                Tài khoản: <strong>@user?.Email</strong> · Vai trò: <span class="badge bg-dark">@user?.Role</span><br />
+                Lần đổi mật khẩu gần nhất: <strong>@daysSinceChange ngày trước</strong> (khuyến nghị đổi định kỳ 90 ngày/lần).
+            </p>
+
+            <form asp-action="ChangePassword" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+
+                <div class="mb-3">
+                    <label asp-for="CurrentPassword" class="form-label"></label>
+                    <input asp-for="CurrentPassword" class="form-control" />
+                    <span asp-validation-for="CurrentPassword" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="NewPassword" class="form-label"></label>
+                    <input asp-for="NewPassword" class="form-control" placeholder=">12 ký tự gồm hoa, thường, số, ký tự đặc biệt" />
+                    <span asp-validation-for="NewPassword" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="ConfirmNewPassword" class="form-label"></label>
+                    <input asp-for="ConfirmNewPassword" class="form-control" />
+                    <span asp-validation-for="ConfirmNewPassword" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-dark rounded-pill px-4">Cập nhật mật khẩu</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="checkout-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h5 fw-bold mb-0">2. Xác thực đa nhân tố (TOTP MFA/2FA)</h2>
+                <span class="badge @(setup.IsEnabled ? "bg-success" : "bg-secondary")">
+                    @(setup.IsEnabled ? "Đang bật" : "Chưa bật")
+                </span>
+            </div>
+            <p class="small text-muted">Sử dụng Google Authenticator hoặc Microsoft Authenticator để quét mã QR chuẩn RFC 6238.</p>
+
+            @if (!string.IsNullOrWhiteSpace(setup.QrCodeDataUri))
+            {
+                <div class="d-flex gap-3 align-items-center mb-3 flex-wrap">
+                    <img src="@setup.QrCodeDataUri" alt="QR Code 2FA" class="border rounded p-1 bg-white" style="width: 140px; height: 140px;" />
+                    <div class="small">
+                        <div class="fw-semibold">Khóa bí mật (Base32):</div>
+                        <code class="d-block mb-2">@setup.SecretKey</code>
+                        @if (!string.IsNullOrWhiteSpace(setup.CurrentDemoCode))
+                        {
+                            <div class="text-primary">Mã TOTP demo hiện tại: <strong>@setup.CurrentDemoCode</strong></div>
+                        }
+                    </div>
+                </div>
+            }
+
+            @if (!setup.IsEnabled)
+            {
+                <form asp-action="EnableTwoFactor" method="post" class="d-flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="text" name="verificationCode" class="form-control" placeholder="Nhập mã 6 số để kích hoạt 2FA" required maxlength="10" />
+                    <button type="submit" class="btn btn-success text-nowrap">Bật 2FA</button>
+                </form>
+            }
+            else if (isAdmin)
+            {
+                <div class="alert alert-secondary small mb-0">
+                    Chính sách bảo mật bắt buộc tài khoản <strong>Admin</strong> luôn kích hoạt MFA/2FA.
+                </div>
+            }
+            else
+            {
+                <form asp-action="DisableTwoFactor" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">Tắt xác thực 2 lớp</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,94 @@
+@model IEnumerable<CafeWeb.Models.Order>
+
+@{
+    ViewData["Title"] = "Lịch sử đặt hàng - Cà Phê Nắng";
+    var isLoggedIn = ViewBag.IsLoggedIn is bool logged && logged;
+    var isStaffOrAdmin = User.IsInRole(CafeWeb.Security.SecurityRoles.Admin) || User.IsInRole(CafeWeb.Security.SecurityRoles.Staff);
+}
+
+<section class="checkout-hero mb-4 d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+        <span class="checkout-hero__eyebrow">Theo dõi giao hàng</span>
+        <h1 class="checkout-hero__title">Lịch sử đặt hàng</h1>
+        <p class="checkout-hero__subtitle">Trạng thái đơn hàng tự động cập nhật theo thời gian thực (SignalR) không cần tải lại trang.</p>
+    </div>
+    @if (isStaffOrAdmin)
+    {
+        <div>
+            <a asp-controller="Orders" asp-action="Manage" class="btn btn-outline-dark rounded-pill px-3">
+                Bảng pha chế (Realtime)
+            </a>
+        </div>
+    }
+</section>
+
+@if (!isLoggedIn)
+{
+    <div class="empty-state-card">
+        <div class="empty-state-card__icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+            </svg>
+        </div>
+        <h2 class="checkout-card__title mb-2">Vui lòng đăng nhập để xem lịch sử</h2>
+        <p class="text-muted mb-4">Hệ thống chỉ lưu dữ liệu và lịch sử đặt hàng khi bạn đã đăng nhập tài khoản.</p>
+        <div class="d-flex justify-content-center gap-2 flex-wrap">
+            <a asp-controller="Account" asp-action="Login" class="btn btn-coffee px-4">Đăng nhập</a>
+            <a asp-controller="Account" asp-action="Register" class="btn btn-outline-secondary px-4">Đăng ký tài khoản</a>
+        </div>
+    </div>
+}
+else if (!Model.Any())
+{
+    <div class="empty-state-card">
+        <h2 class="checkout-card__title mb-2">Bạn chưa có đơn hàng nào</h2>
+        <p class="text-muted mb-4">Các đơn hàng bạn đặt sau khi đăng nhập sẽ được lưu tự động tại đây.</p>
+        <a asp-controller="Products" asp-action="Index" class="btn btn-coffee px-4">Khám phá thực đơn</a>
+    </div>
+}
+else
+{
+    <div class="checkout-card">
+        <div class="table-responsive">
+            <table class="table align-middle table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Ngày</th>
+                        <th>Thanh toán</th>
+                        <th>Trạng thái</th>
+                        <th>Tổng</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model)
+                    {
+                        var statusBadgeClass = order.Status.Contains("Hoàn thành") || order.Status.Contains("Đã thanh toán")
+                            ? "bg-success"
+                            : order.Status.Contains("hủy") || order.Status.Contains("thất bại") || order.Status.Contains("không hợp lệ")
+                                ? "bg-danger"
+                                : order.Status.Contains("pha chế") || order.Status.Contains("giao")
+                                    ? "bg-primary"
+                                    : order.Status.Contains("Chờ thanh toán")
+                                        ? "bg-warning text-dark"
+                                        : "bg-secondary";
+                        <tr>
+                            <td class="fw-bold">#@order.OrderId</td>
+                            <td>@order.CustomerName</td>
+                            <td>@order.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@(order.IsVnPay ? "VNPay" : "Tiền mặt")</td>
+                            <td><span class="badge @statusBadgeClass" data-order-status="@order.OrderId">@order.Status</span></td>
+                            <td class="text-warning fw-bold">@order.Total.ToString("N0") ₫</td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-dark rounded-pill px-3" asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderId">Chi tiết</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

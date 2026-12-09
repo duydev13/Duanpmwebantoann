@@ -1,0 +1,59 @@
+@model CafeWeb.Models.VerifyTwoFactorViewModel
+
+@{
+    ViewData["Title"] = "Xác thực 2 lớp (MFA/2FA)";
+    var pendingEmail = ViewBag.PendingEmail as string ?? "";
+    var demoQr = ViewBag.DemoQrDataUri as string;
+    var demoSecret = ViewBag.DemoSecret as string;
+    var demoCode = ViewBag.DemoCurrentCode as string;
+}
+
+<section class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-card__intro">
+            <span class="auth-card__eyebrow">Bảo vệ tài khoản quản trị · MFA/2FA</span>
+            <h1>Xác thực 2 bước (TOTP)</h1>
+            <p>Nhập mã OTP 6 chữ số từ ứng dụng xác thực (Google Authenticator / Microsoft Authenticator) cho tài khoản <strong>@pendingEmail</strong>.</p>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(demoQr))
+        {
+            <div class="alert alert-info small mb-3" role="alert">
+                <div class="fw-bold mb-1">Chế độ Development (Hỗ trợ quét QR &amp; Kiểm thử đồ án):</div>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <img src="@demoQr" alt="QR 2FA TOTP" style="width: 110px; height: 110px; border-radius: 8px; background: #fff; padding: 4px;" />
+                    <div>
+                        <div>Secret Base32: <code>@demoSecret</code></div>
+                        <div>Mã TOTP hiện tại (chu kỳ 30s): <strong class="fs-5 text-dark">@demoCode</strong></div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <form asp-action="VerifyTwoFactor" method="post" class="auth-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="auth-validation"></div>
+
+            <div class="auth-form__group">
+                <label asp-for="Code"></label>
+                <input asp-for="Code" class="form-control auth-input" placeholder="Nhập mã 6 số (ví dụ: 123456)" autocomplete="one-time-code" />
+                <span asp-validation-for="Code" class="text-danger"></span>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="UseBackupCode" class="form-check-input" />
+                <label asp-for="UseBackupCode" class="form-check-label small">Sử dụng mã khôi phục dự phòng (Backup Code)</label>
+            </div>
+
+            <button type="submit" class="btn btn-dark auth-submit">Xác nhận đăng nhập</button>
+
+            <p class="auth-switch">
+                <a asp-controller="Account" asp-action="Login">Quay lại trang đăng nhập</a>
+            </p>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

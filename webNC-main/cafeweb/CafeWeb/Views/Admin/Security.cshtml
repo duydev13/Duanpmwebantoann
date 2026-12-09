@@ -1,0 +1,87 @@
+@model List<CafeWeb.Models.BlockedIp>
+
+@{
+    ViewData["Title"] = "WAF & Danh sách Chặn IP";
+}
+
+<section class="checkout-hero mb-3">
+    <span class="checkout-hero__eyebrow">Web Application Firewall · IP Access Control</span>
+    <h1 class="checkout-hero__title">Quản lý WAF &amp; Chặn IP đáng ngờ</h1>
+    <p class="checkout-hero__subtitle">Tự động chặn IP khi kích hoạt quy tắc WAF ≥ 5 lần trong 5 phút (SQLi, XSS, Path Traversal, Command Injection) hoặc chặn thủ công.</p>
+</section>
+
+<partial name="_AdminNav" />
+
+<div class="checkout-card mb-4">
+    <h2 class="h5 fw-bold mb-3">Chặn địa chỉ IP thủ công</h2>
+    <form asp-action="BlockIp" method="post" class="row g-3 align-items-end">
+        @Html.AntiForgeryToken()
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Địa chỉ IP</label>
+            <input name="ipAddress" class="form-control" required placeholder="Ví dụ: 203.0.113.45" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Lý do chặn</label>
+            <input name="reason" class="form-control" required placeholder="Dò quét lỗ hổng / Brute-force" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Thời hạn (phút)</label>
+            <input name="durationMinutes" type="number" class="form-control" value="60" min="5" max="43200" />
+        </div>
+        <div class="col-md-1">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="isPermanent" value="true" id="permCheck" />
+                <label class="form-check-label small" for="permCheck">Vĩnh viễn</label>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-danger w-100 rounded-pill">Chặn IP</button>
+        </div>
+    </form>
+</div>
+
+<div class="checkout-card">
+    <h2 class="h5 fw-bold mb-3">Danh sách IP bị chặn</h2>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>IP</th>
+                    <th>Lý do</th>
+                    <th>Số vi phạm</th>
+                    <th>Thời điểm chặn (UTC)</th>
+                    <th>Hết hạn (UTC)</th>
+                    <th>Nguồn chặn</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">Hiện chưa có địa chỉ IP nào bị chặn.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><code>@item.IpAddress</code></td>
+                            <td class="small">@item.Reason</td>
+                            <td><span class="badge bg-danger">@item.ViolationCount</span></td>
+                            <td class="small">@item.BlockedAtUtc.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="small">@(item.IsPermanent ? "Vĩnh viễn" : item.ExpiresAtUtc?.ToString("dd/MM/yyyy HH:mm"))</td>
+                            <td class="small">@item.BlockedBy</td>
+                            <td>
+                                <form asp-action="UnblockIp" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3">Gỡ chặn</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

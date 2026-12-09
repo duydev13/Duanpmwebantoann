@@ -1,0 +1,12 @@
+@{
+    var activeAction = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-sm rounded-pill px-3 @(activeAction == "Dashboard" ? "btn-dark" : "btn-outline-dark")" asp-controller="Admin" asp-action="Dashboard">Tổng quan bảo mật</a>
+    <a class="btn btn-sm rounded-pill px-3 @(activeAction == "Products" ? "btn-dark" : "btn-outline-dark")" asp-controller="Admin" asp-action="Products">Quản lý Thực đơn</a>
+    <a class="btn btn-sm rounded-pill px-3 @(activeAction == "Users" ? "btn-dark" : "btn-outline-dark")" asp-controller="Admin" asp-action="Users">Người dùng &amp; RBAC</a>
+    <a class="btn btn-sm rounded-pill px-3 @(activeAction == "AuditLogs" ? "btn-dark" : "btn-outline-dark")" asp-controller="Admin" asp-action="AuditLogs">Nhật ký Audit / SIEM</a>
+    <a class="btn btn-sm rounded-pill px-3 @(activeAction == "Security" ? "btn-dark" : "btn-outline-dark")" asp-controller="Admin" asp-action="Security">WAF &amp; Chặn IP</a>
+    <a class="btn btn-sm rounded-pill px-3 @(activeAction == "Backup" ? "btn-dark" : "btn-outline-dark")" asp-controller="Admin" asp-action="Backup">Sao lưu &amp; Phục hồi</a>
+    <a class="btn btn-sm rounded-pill px-3 btn-outline-primary" asp-controller="Orders" asp-action="Manage">Bảng pha chế</a>
+</div>

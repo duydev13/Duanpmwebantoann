@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "403 - Không có quyền truy cập";
+    var returnUrl = ViewBag.ReturnUrl as string;
+}
+
+<section class="empty-state-card my-4">
+    <span class="badge bg-danger rounded-pill px-3 py-2 mb-3">HTTP 403 · Forbidden (RBAC Least Privilege)</span>
+    <h1 class="h3 fw-bold mb-2">Bạn không có quyền truy cập chức năng này</h1>
+    <p class="text-muted mb-3">
+        Hệ thống áp dụng nguyên tắc cấp quyền tối thiểu (<strong>Least Privilege</strong>).
+        @if (!string.IsNullOrWhiteSpace(returnUrl))
+        {
+            <span>Tài khoản hiện tại không đủ thẩm quyền truy cập <code>@returnUrl</code>.</span>
+        }
+    </p>
+    <p class="small text-muted mb-4">Hành vi truy cập này đã được ghi nhận vào nhật ký giám sát bảo mật (Security Audit Logs).</p>
+    <div class="d-flex justify-content-center gap-2">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-dark rounded-pill px-4">Về trang chủ</a>
+        <a asp-controller="Orders" asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">Đơn hàng của tôi</a>
+    </div>
+</section>

@@ -1,0 +1,91 @@
+@model IEnumerable<CafeWeb.Models.Order>
+
+@{
+    ViewData["Title"] = "Bảng pha chế Realtime - Cà Phê Nắng";
+    var statuses = new[] { "Đang xử lý", "Đang pha chế", "Đang giao", "Hoàn thành", "Đã hủy" };
+}
+
+<section class="checkout-hero mb-4 d-flex flex-wrap justify-content-between align-items-end gap-3">
+    <div>
+        <span class="checkout-hero__eyebrow">SignalR Live Board</span>
+        <h1 class="checkout-hero__title">Bảng điều khiển đơn hàng (Realtime)</h1>
+        <p class="checkout-hero__subtitle">Đơn mới sẽ tự xuất hiện ngay lập tức. Đổi trạng thái tại đây để khách hàng nhận cập nhật tức thì không cần tải lại trang.</p>
+    </div>
+    <div>
+        <span class="realtime-pill realtime-pill--live">
+            <span class="realtime-dot"></span>
+            Đang đồng bộ Realtime
+        </span>
+    </div>
+</section>
+
+<div class="checkout-card" data-realtime-barista="true">
+    <form id="baristaAntiForgery" class="d-none">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mb-0" id="baristaOrdersTable">
+            <thead class="table-light">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Tài khoản</th>
+                    <th>Thanh toán</th>
+                    <th>Tổng</th>
+                    <th>Trạng thái hiện tại</th>
+                    <th>Cập nhật nhanh (Realtime)</th>
+                </tr>
+            </thead>
+            <tbody id="baristaOrdersBody">
+                @if (!Model.Any())
+                {
+                    <tr id="baristaEmptyRow">
+                        <td colspan="7" class="text-center text-muted py-4">Chưa có đơn hàng nào được lưu.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var order in Model)
+                    {
+                        var statusBadgeClass = order.Status.Contains("Hoàn thành") || order.Status.Contains("Đã thanh toán")
+                            ? "bg-success"
+                            : order.Status.Contains("hủy") || order.Status.Contains("thất bại") || order.Status.Contains("không hợp lệ")
+                                ? "bg-danger"
+                                : order.Status.Contains("pha chế") || order.Status.Contains("giao")
+                                    ? "bg-primary"
+                                    : order.Status.Contains("Chờ thanh toán")
+                                        ? "bg-warning text-dark"
+                                        : "bg-secondary";
+                        <tr data-order-row="@order.OrderId">
+                            <td class="fw-bold">#@order.OrderId</td>
+                            <td>
+                                <div class="fw-semibold">@order.CustomerName</div>
+                                <div class="small text-muted">@order.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                            </td>
+                            <td class="small text-muted">@(string.IsNullOrWhiteSpace(order.UserEmail) ? "(Chưa gắn email)" : order.UserEmail)</td>
+                            <td>@(order.IsVnPay ? "VNPay" : "Tiền mặt")</td>
+                            <td class="text-warning fw-bold">@order.Total.ToString("N0") ₫</td>
+                            <td>
+                                <span class="badge @statusBadgeClass" data-order-status="@order.OrderId">@order.Status</span>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    @foreach (var st in statuses)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-dark rounded-pill js-update-status"
+                                                data-order-id="@order.OrderId"
+                                                data-status="@st">
+                                            @st
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

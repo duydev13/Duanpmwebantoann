@@ -1,0 +1,100 @@
+@model List<CafeWeb.Models.SecurityAuditLog>
+@using CafeWeb.Services
+
+@{
+    ViewData["Title"] = "Trung tâm Quản trị & Bảo mật - Cà Phê Nắng";
+    var backups = ViewBag.Backups as List<BackupFileInfo> ?? new List<BackupFileInfo>();
+}
+
+<section class="checkout-hero mb-3">
+    <span class="checkout-hero__eyebrow">Admin Security Operations Center (SOC)</span>
+    <h1 class="checkout-hero__title">Trung tâm Quản trị &amp; Giám sát Bảo mật</h1>
+    <p class="checkout-hero__subtitle">Chỉ tài khoản Quản trị viên (Admin đã xác thực MFA/2FA) mới được phép truy cập khu vực này.</p>
+</section>
+
+<partial name="_AdminNav" />
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4 col-lg-2">
+        <div class="checkout-card text-center py-3">
+            <div class="small text-muted">Người dùng</div>
+            <div class="fs-3 fw-bold">@ViewBag.TotalUsers</div>
+        </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <div class="checkout-card text-center py-3">
+            <div class="small text-muted">Sản phẩm</div>
+            <div class="fs-3 fw-bold">@ViewBag.TotalProducts</div>
+        </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <div class="checkout-card text-center py-3">
+            <div class="small text-muted">Đơn hàng</div>
+            <div class="fs-3 fw-bold">@ViewBag.TotalOrders</div>
+        </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <div class="checkout-card text-center py-3">
+            <div class="small text-muted">Đăng nhập sai (24h)</div>
+            <div class="fs-3 fw-bold text-warning">@ViewBag.FailedLogins24h</div>
+        </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <div class="checkout-card text-center py-3">
+            <div class="small text-muted">WAF đã chặn (24h)</div>
+            <div class="fs-3 fw-bold text-danger">@ViewBag.WafBlocks24h</div>
+        </div>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <div class="checkout-card text-center py-3">
+            <div class="small text-muted">IP đang bị chặn</div>
+            <div class="fs-3 fw-bold text-danger">@ViewBag.ActiveBlockedIps</div>
+        </div>
+    </div>
+</div>
+
+<div class="checkout-card">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 class="h5 fw-bold mb-0">Sự kiện bảo mật gần nhất (Realtime Audit)</h2>
+        <div class="d-flex gap-2">
+            <span class="small text-muted align-self-center">Số bản sao lưu DB: <strong>@backups.Count</strong></span>
+            <a asp-action="AuditLogs" class="btn btn-sm btn-outline-dark rounded-pill px-3">Xem toàn bộ nhật ký</a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Thời gian (UTC)</th>
+                    <th>Mức độ</th>
+                    <th>Sự kiện</th>
+                    <th>Người dùng</th>
+                    <th>IP</th>
+                    <th>Chi tiết</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-3">Chưa có sự kiện nào được ghi nhận.</td></tr>
+                }
+                else
+                {
+                    @foreach (var log in Model)
+                    {
+                        var badge = log.Severity == "Critical" ? "bg-danger" : (log.Severity == "Warning" ? "bg-warning text-dark" : "bg-info text-dark");
+                        <tr>
+                            <td class="small text-nowrap">@log.TimestampUtc.ToString("dd/MM HH:mm:ss")</td>
+                            <td><span class="badge @badge">@log.Severity</span></td>
+                            <td class="small fw-semibold">@log.EventType</td>
+                            <td class="small">@log.UserEmail <span class="text-muted">(@log.UserRole)</span></td>
+                            <td class="small"><code>@log.IpAddress</code></td>
+                            <td class="small">@log.Details</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

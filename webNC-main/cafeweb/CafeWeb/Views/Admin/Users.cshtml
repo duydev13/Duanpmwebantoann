@@ -1,0 +1,93 @@
+@model List<CafeWeb.Models.User>
+@using CafeWeb.Security
+
+@{
+    ViewData["Title"] = "Quản lý Người dùng & Phân quyền RBAC";
+}
+
+<section class="checkout-hero mb-3">
+    <span class="checkout-hero__eyebrow">RBAC &amp; Periodic Access Review</span>
+    <h1 class="checkout-hero__title">Quản lý Người dùng &amp; Phân quyền</h1>
+    <p class="checkout-hero__subtitle">Đánh giá định kỳ quyền truy cập theo nguyên tắc Least Privilege, kiểm tra trạng thái MFA/2FA và vô hiệu hóa tài khoản không cần thiết.</p>
+</section>
+
+<partial name="_AdminNav" />
+
+<div class="checkout-card">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Người dùng</th>
+                    <th>Vai trò (RBAC)</th>
+                    <th>MFA / 2FA</th>
+                    <th>Tuổi mật khẩu</th>
+                    <th>Trạng thái</th>
+                    <th>Đổi quyền / Thu hồi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    var roleBadge = u.Role == SecurityRoles.Admin ? "bg-danger" : (u.Role == SecurityRoles.Staff ? "bg-primary" : "bg-secondary");
+                    var pwdDays = (int)(DateTime.UtcNow - u.PasswordChangedAt).TotalDays;
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@u.FullName</div>
+                            <div class="small text-muted">@u.Email</div>
+                        </td>
+                        <td><span class="badge @roleBadge">@u.Role</span></td>
+                        <td>
+                            <span class="badge @(u.IsTwoFactorEnabled ? "bg-success" : "bg-light text-dark border")">
+                                @(u.IsTwoFactorEnabled ? "2FA Enabled" : "Off")
+                            </span>
+                        </td>
+                        <td class="small">
+                            @pwdDays ngày
+                            @if (u.IsPasswordExpired)
+                            {
+                                <span class="badge bg-warning text-dark">Quá 90 ngày</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!u.IsActive)
+                            {
+                                <span class="badge bg-secondary">Vô hiệu hóa</span>
+                            }
+                            else if (u.IsLockedOut)
+                            {
+                                <span class="badge bg-warning text-dark">Đang khóa tạm</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">Hoạt động</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <form asp-action="UpdateUserRole" method="post" class="d-flex gap-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@u.Id" />
+                                    <select name="role" class="form-select form-select-sm" style="width: auto;">
+                                        @foreach (var r in SecurityRoles.All)
+                                        {
+                                            <option value="@r" selected="@(string.Equals(u.Role, r, StringComparison.OrdinalIgnoreCase))">@r</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-dark rounded-pill">Lưu quyền</button>
+                                </form>
+                                <form asp-action="ToggleUserActive" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="userId" value="@u.Id" />
+                                    <button type="submit" class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success") rounded-pill">
+                                        @(u.IsActive ? "Vô hiệu hóa" : "Kích hoạt")
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

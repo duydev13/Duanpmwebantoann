@@ -1,0 +1,66 @@
+@model List<CafeWeb.Services.BackupFileInfo>
+
+@{
+    ViewData["Title"] = "Sao lưu & Phục hồi Dữ liệu";
+}
+
+<section class="checkout-hero mb-3">
+    <span class="checkout-hero__eyebrow">Backup &amp; Disaster Recovery · SQLite Online Backup API</span>
+    <h1 class="checkout-hero__title">Sao lưu &amp; Kiểm tra Toàn vẹn Dữ liệu</h1>
+    <p class="checkout-hero__subtitle">Tạo bản sao lưu nén kèm timestamp và chữ ký SHA-256 an toàn ngay khi ứng dụng đang chạy, kết hợp kiểm thử phục hồi định kỳ.</p>
+</section>
+
+<partial name="_AdminNav" />
+
+<div class="checkout-card mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+        <div class="fw-semibold">Thư mục sao lưu cục bộ:</div>
+        <code class="small">@ViewBag.BackupDirectory</code>
+    </div>
+    <form asp-action="CreateBackup" method="post">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-dark rounded-pill px-4">Tạo bản sao lưu ngay</button>
+    </form>
+</div>
+
+<div class="checkout-card">
+    <h2 class="h5 fw-bold mb-3">Danh sách bản sao lưu (@Model.Count)</h2>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tệp sao lưu</th>
+                    <th>Kích thước</th>
+                    <th>Thời gian (UTC)</th>
+                    <th>SHA-256 Checksum</th>
+                    <th>Kiểm thử phục hồi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-3">Chưa có bản sao lưu nào. Nhấn "Tạo bản sao lưu ngay" để khởi tạo.</td></tr>
+                }
+                else
+                {
+                    @foreach (var b in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold"><code>@b.FileName</code></td>
+                            <td class="small">@((b.SizeBytes / 1024.0).ToString("N1")) KB</td>
+                            <td class="small">@b.CreatedAtUtc.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td class="small"><code>@(string.IsNullOrEmpty(b.Sha256Checksum) ? "N/A" : b.Sha256Checksum[..20] + "...")</code></td>
+                            <td>
+                                <form asp-action="VerifyBackup" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="fileName" value="@b.FileName" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3">Kiểm tra toàn vẹn</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

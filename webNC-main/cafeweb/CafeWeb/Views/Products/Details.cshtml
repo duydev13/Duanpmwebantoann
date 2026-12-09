@@ -1,0 +1,27 @@
+@model CafeWeb.Models.CoffeeProduct
+
+@{
+    ViewData["Title"] = "Chi tiết sản phẩm";
+}
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <img src="@Model.ImageUrl" class="img-fluid rounded" alt="@Model.Name" />
+    </div>
+    <div class="col-md-6">
+        <h1>@Model.Name</h1>
+        <p class="text-muted">@Model.Description</p>
+        <p class="fs-4 text-primary fw-semibold">@Model.Price.ToString("N0") ₫</p>
+        <form method="post" asp-controller="Cart" asp-action="Add" class="mt-4">
+            <input type="hidden" name="productId" value="@Model.Id" />
+            <div class="mb-3 row">
+                <label class="col-sm-3 col-form-label">Số lượng</label>
+                <div class="col-sm-3">
+                    <input type="number" name="quantity" class="form-control" value="1" min="1" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Thêm vào giỏ hàng</button>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary ms-2">Quay lại</a>
+        </form>
+    </div>
+</div>

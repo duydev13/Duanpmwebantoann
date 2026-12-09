@@ -1,0 +1,162 @@
+@model CafeWeb.Models.CheckoutModel
+
+@{
+    ViewData["Title"] = "Thanh toán - Cà Phê Nắng";
+    var cartTotal = ViewBag.CartTotal is decimal total ? total : 0m;
+    var cartItems = ViewBag.CartItems as List<CafeWeb.Models.CartItem> ?? new List<CafeWeb.Models.CartItem>();
+    var isLoggedIn = ViewBag.IsLoggedIn is bool logged && logged;
+}
+
+<section class="checkout-hero mb-4">
+    <span class="checkout-hero__eyebrow">Bước cuối cùng</span>
+    <h1 class="checkout-hero__title">Thanh toán đơn hàng</h1>
+    <p class="checkout-hero__subtitle">Điền thông tin nhận nước và chọn phương thức thanh toán phù hợp với bạn.</p>
+</section>
+
+@if (!isLoggedIn)
+{
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" role="alert">
+        <span>Bạn chưa đăng nhập nên đơn hàng này sẽ <strong>không được lưu vào lịch sử đặt hàng</strong>.</span>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-dark rounded-pill px-3">Đăng nhập để lưu lịch sử</a>
+    </div>
+}
+
+<form asp-action="Checkout" method="post" class="row g-4 align-items-start">
+    <div class="col-lg-7">
+        <div class="checkout-card mb-4">
+            <div class="checkout-card__header">
+                <span class="checkout-step">1</span>
+                <div>
+                    <h2 class="checkout-card__title">Thông tin giao hàng</h2>
+                    <p class="checkout-card__desc">Chúng tôi sẽ liên hệ qua số điện thoại này khi đơn hàng sẵn sàng.</p>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="CustomerName" class="form-label checkout-label">Họ và tên</label>
+                    <input asp-for="CustomerName" class="form-control checkout-input" placeholder="Nguyễn Văn A" />
+                    <span asp-validation-for="CustomerName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Phone" class="form-label checkout-label">Số điện thoại</label>
+                    <input asp-for="Phone" class="form-control checkout-input" placeholder="0901 234 567" />
+                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Address" class="form-label checkout-label">Địa chỉ nhận hàng</label>
+                    <input asp-for="Address" class="form-control checkout-input" placeholder="Số nhà, tên đường, phường/xã, quận/huyện" />
+                    <span asp-validation-for="Address" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="checkout-card">
+            <div class="checkout-card__header">
+                <span class="checkout-step">2</span>
+                <div>
+                    <h2 class="checkout-card__title">Phương thức thanh toán</h2>
+                    <p class="checkout-card__desc">Chọn thanh toán tiền mặt khi nhận hàng hoặc thanh toán online qua VNPay.</p>
+                </div>
+            </div>
+
+            <div class="payment-options">
+                <label class="payment-option @(Model.PaymentMethod == "Tien mat" || string.IsNullOrEmpty(Model.PaymentMethod) ? "is-selected" : "")">
+                    <input type="radio"
+                           name="PaymentMethod"
+                           value="Tien mat"
+                           checked="@(Model.PaymentMethod == "Tien mat" || string.IsNullOrEmpty(Model.PaymentMethod))" />
+                    <span class="payment-option__icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="6" width="20" height="12" rx="2" />
+                            <circle cx="12" cy="12" r="2.5" />
+                            <path d="M6 12h.01M18 12h.01" />
+                        </svg>
+                    </span>
+                    <span class="payment-option__body">
+                        <span class="payment-option__title">Tiền mặt khi nhận hàng</span>
+                        <span class="payment-option__desc">Thanh toán trực tiếp cho shipper khi nhận đồ uống.</span>
+                    </span>
+                </label>
+
+                <label class="payment-option @(Model.PaymentMethod == "VNPay" ? "is-selected" : "")">
+                    <input type="radio"
+                           name="PaymentMethod"
+                           value="VNPay"
+                           checked="@(Model.PaymentMethod == "VNPay")" />
+                    <span class="payment-option__icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="5" width="20" height="14" rx="2" />
+                            <line x1="2" y1="10" x2="22" y2="10" />
+                            <line x1="6" y1="15" x2="10" y2="15" />
+                        </svg>
+                    </span>
+                    <span class="payment-option__body">
+                        <span class="payment-option__title">Cổng thanh toán VNPay</span>
+                        <span class="payment-option__desc">Thẻ ATM nội địa, Visa/Mastercard hoặc VNPAY-QR.</span>
+                    </span>
+                </label>
+            </div>
+            <span asp-validation-for="PaymentMethod" class="text-danger small d-block mt-2"></span>
+
+            <div class="transfer-card mt-3" id="vnPayPanel" style="display: none;">
+                <div class="transfer-card__content">
+                    <div class="w-100">
+                        <span class="transfer-card__eyebrow">Thanh toán trực tuyến VNPay</span>
+                        <h3>Chuyển hướng sang cổng thanh toán VNPay</h3>
+                        <p class="text-muted mb-0">Sau khi bấm nút thanh toán, hệ thống sẽ chuyển bạn tới cổng VNPay để chọn phương thức thanh toán được hỗ trợ (ví dụ thẻ nội địa NCB trên Sandbox) và tự động thông báo khi giao dịch thành công.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <aside class="checkout-summary">
+            <div class="checkout-summary__head">
+                <h2 class="checkout-card__title mb-0">Tóm tắt đơn hàng</h2>
+                <span class="checkout-summary__count">@cartItems.Sum(x => x.Quantity) món</span>
+            </div>
+
+            <div class="checkout-summary__items">
+                @foreach (var item in cartItems)
+                {
+                    <div class="checkout-summary__item">
+                        <div>
+                            <div class="checkout-summary__item-name">@item.Name</div>
+                            <div class="checkout-summary__item-meta">SL: @item.Quantity × @item.Price.ToString("N0") ₫</div>
+                        </div>
+                        <div class="checkout-summary__item-total">@item.Total.ToString("N0") ₫</div>
+                    </div>
+                }
+            </div>
+
+            <div class="checkout-summary__breakdown">
+                <div class="checkout-summary__row">
+                    <span>Tạm tính</span>
+                    <span>@cartTotal.ToString("N0") ₫</span>
+                </div>
+                <div class="checkout-summary__row">
+                    <span>Phí giao hàng</span>
+                    <span class="text-success fw-semibold">Miễn phí</span>
+                </div>
+                <div class="checkout-summary__total">
+                    <span>Tổng cộng</span>
+                    <strong>@cartTotal.ToString("N0") ₫</strong>
+                </div>
+            </div>
+
+            <button type="submit" id="checkoutSubmitBtn" class="btn btn-coffee w-100 btn-lg mt-3">
+                Xác nhận đặt hàng
+            </button>
+            <a asp-controller="Cart" asp-action="Index" class="btn btn-outline-secondary w-100 mt-2">
+                Quay lại giỏ hàng
+            </a>
+        </aside>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/checkout.js" asp-append-version="true"></script>
+}

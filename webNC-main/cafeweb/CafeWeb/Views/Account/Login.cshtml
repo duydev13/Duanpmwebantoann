@@ -1,0 +1,43 @@
+@model CafeWeb.Models.LoginViewModel
+
+@{
+    ViewData["Title"] = "Dang nhap";
+}
+
+<section class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-card__intro">
+            <span class="auth-card__eyebrow">Chào mừng bạn trở lại</span>
+            <h1>Đăng nhập</h1>
+            <p>Đăng nhập để lưu giỏ hàng, theo dõi đơn và tiếp tục hành trình cà phê của bạn.</p>
+        </div>
+
+        <form asp-action="Login" method="post" class="auth-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="auth-validation"></div>
+
+            <div class="auth-form__group">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" class="form-control auth-input" placeholder="you@example.com" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="auth-form__group">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="form-control auth-input" placeholder="Nhập mật khẩu" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-dark auth-submit">Đăng nhập</button>
+
+            <p class="auth-switch">
+                Chưa có tài khoản?
+                <a asp-controller="Account" asp-action="Register">Đăng ký ngay</a>
+            </p>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

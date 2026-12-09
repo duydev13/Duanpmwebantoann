@@ -1,0 +1,52 @@
+@model IEnumerable<CafeWeb.Models.CoffeeProduct>
+
+@{
+    ViewData["Title"] = "Thực đơn - Cà Phê Nắng";
+}
+
+<div class="jumbotron rounded-4 bg-dark text-white p-5 mb-5 shadow-sm" style="background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url('https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1600&q=80') center/cover;">
+    <div class="container py-4 text-center">
+        <h1 class="display-5 fw-bold text-warning mb-3">Thực đơn của Nắng</h1>
+        <p class="fs-5 text-light col-md-8 mx-auto">Chọn sản phẩm cà phê yêu thích và thêm vào giỏ hàng. Hương vị nguyên bản đang chờ đón bạn.</p>
+    </div>
+</div>
+
+<div class="row row-cols-1 row-cols-md-3 g-4 mb-5">
+    @foreach (var product in Model)
+    {
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0 product-card overflow-hidden">
+                <img src="@product.ImageUrl" class="card-img-top product-img" alt="@product.Name" style="height: 250px; object-fit: cover;" />
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title fw-bold">@product.Name</h5>
+                    <p class="card-text text-muted">@product.Description</p>
+                    <p class="text-warning fw-bold fs-4 mb-3">@product.Price.ToString("N0") ₫</p>
+                    <div class="mt-auto d-flex gap-2">
+                        <a class="btn btn-outline-secondary" asp-controller="Products" asp-action="Details" asp-route-id="@product.Id">Chi tiết</a>
+                        <form method="post" asp-controller="Cart" asp-action="Add" class="flex-grow-1">
+                            <input type="hidden" name="productId" value="@product.Id" />
+                            <input type="hidden" name="quantity" value="1" />
+                            <button type="submit" class="btn btn-dark w-100">Thêm vào giỏ</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .product-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.2) !important;
+    }
+    .product-img {
+        transition: transform 0.3s ease;
+    }
+    .product-card:hover .product-img {
+        transform: scale(1.05);
+    }
+</style>

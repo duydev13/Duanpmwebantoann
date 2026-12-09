@@ -1,0 +1,108 @@
+@model List<CafeWeb.Models.CartItem>
+
+@{
+    ViewData["Title"] = "Giỏ hàng - Cà Phê Nắng";
+    var cartTotal = Model.Sum(x => x.Total);
+    var totalQty = Model.Sum(x => x.Quantity);
+}
+
+<section class="checkout-hero mb-4">
+    <span class="checkout-hero__eyebrow">Đơn hàng của bạn</span>
+    <h1 class="checkout-hero__title">Giỏ hàng</h1>
+    <p class="checkout-hero__subtitle">Kiểm tra lại các món đã chọn trước khi chuyển sang bước thanh toán.</p>
+</section>
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success mb-4">@successMessage</div>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger mb-4">@errorMessage</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="empty-state-card">
+        <div class="empty-state-card__icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+        </div>
+        <h2 class="checkout-card__title mb-2">Giỏ hàng của bạn đang trống</h2>
+        <p class="text-muted mb-4">Hãy ghé thực đơn của Cà Phê Nắng để chọn cho mình một ly cà phê hoặc món bánh yêu thích nhé.</p>
+        <a asp-controller="Products" asp-action="Index" class="btn btn-coffee px-4">Khám phá thực đơn</a>
+    </div>
+}
+else
+{
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-7">
+            <div class="checkout-card">
+                <div class="checkout-card__header">
+                    <span class="checkout-step">@totalQty</span>
+                    <div>
+                        <h2 class="checkout-card__title">Sản phẩm đã chọn</h2>
+                        <p class="checkout-card__desc">Bạn có thể xoá món không cần thiết trước khi đặt hàng.</p>
+                    </div>
+                </div>
+
+                <div class="cart-list">
+                    @foreach (var item in Model)
+                    {
+                        <div class="cart-item-row">
+                            <div class="cart-item-row__info">
+                                <div class="cart-item-row__name">@item.Name</div>
+                                <div class="cart-item-row__meta">
+                                    <span class="cart-qty-pill">SL: @item.Quantity</span>
+                                    <span>Đơn giá: @item.Price.ToString("N0") ₫</span>
+                                </div>
+                            </div>
+                            <div class="cart-item-row__actions">
+                                <span class="cart-item-row__total">@item.Total.ToString("N0") ₫</span>
+                                <form method="post" asp-action="Remove" asp-controller="Cart">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@item.ProductId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">Xóa</button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <aside class="checkout-summary">
+                <div class="checkout-summary__head">
+                    <h2 class="checkout-card__title mb-0">Tóm tắt giỏ hàng</h2>
+                    <span class="checkout-summary__count">@totalQty món</span>
+                </div>
+
+                <div class="checkout-summary__breakdown">
+                    <div class="checkout-summary__row">
+                        <span>Tạm tính</span>
+                        <span>@cartTotal.ToString("N0") ₫</span>
+                    </div>
+                    <div class="checkout-summary__row">
+                        <span>Phí giao hàng</span>
+                        <span class="text-success fw-semibold">Miễn phí</span>
+                    </div>
+                    <div class="checkout-summary__total">
+                        <span>Tổng cộng</span>
+                        <strong>@cartTotal.ToString("N0") ₫</strong>
+                    </div>
+                </div>
+
+                <a asp-controller="Cart" asp-action="Checkout" class="btn btn-coffee w-100 btn-lg mt-3">
+                    Tiến hành thanh toán
+                </a>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary w-100 mt-2">
+                    Tiếp tục mua sắm
+                </a>
+            </aside>
+        </div>
+    </div>
+}

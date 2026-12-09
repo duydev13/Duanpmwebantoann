@@ -1,0 +1,175 @@
+@using System.Security.Claims
+@using CafeWeb.Security
+<!DOCTYPE html>
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var isLoggedIn = User.Identity?.IsAuthenticated == true;
+    var currentUserName = User.FindFirstValue(ClaimTypes.Name) ?? Context.Session.GetString("Auth.UserName");
+    var currentUserRole = User.FindFirstValue(ClaimTypes.Role) ?? Context.Session.GetString("Auth.UserRole");
+    var isAdmin = isLoggedIn && User.IsInRole(SecurityRoles.Admin);
+    var isStaff = isLoggedIn && User.IsInRole(SecurityRoles.Staff);
+    var isStaffOrAdmin = isAdmin || isStaff;
+    var roleLabel = isAdmin ? "Quản trị (Admin)" : (isStaff ? "Nhân viên (Barista)" : "Khách hàng");
+}
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CafeWeb</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CafeWeb.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <nav class="navbar navbar-expand-lg navbar-light site-navbar">
+            <div class="container">
+                <a class="navbar-brand brand-mark" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark__icon">
+                        <img src="~/images/logo.jpg" asp-append-version="true" alt="Cafe Logo" class="brand-mark__image" />
+                    </span>
+                    <span class="brand-mark__text">
+                        <strong>Coffee Nắng</strong>
+                        <small>Secure Coffee Platform</small>
+                    </span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse justify-content-between align-items-center">
+                    <ul class="navbar-nav nav-pills-shell main-nav">
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Home" && currentAction == "Index" ? "is-active" : "")" asp-area="" asp-controller="Home" asp-action="Index">
+                                <span class="nav-link__title">Trang chủ</span>
+                                <span class="nav-link__meta">Coffee story</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Products" ? "is-active" : "")" asp-area="" asp-controller="Products" asp-action="Index">
+                                <span class="nav-link__title">Sản phẩm</span>
+                                <span class="nav-link__meta">Menu signature</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Cart" ? "is-active" : "")" asp-area="" asp-controller="Cart" asp-action="Index">
+                                <span class="nav-link__title">Giỏ hàng</span>
+                                <span class="nav-link__meta">Ready to order</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Orders" ? "is-active" : "")" asp-area="" asp-controller="Orders" asp-action="Index">
+                                <span class="nav-link__title">Đơn hàng</span>
+                                <span class="nav-link__meta">Track delivery</span>
+                            </a>
+                        </li>
+                    </ul>
+                    <div class="header-tools">
+                        <div class="realtime-pill" title="Số người đang truy cập trực tuyến">
+                            <span class="realtime-dot"></span>
+                            <span><strong id="realtimeOnlineCount">1</strong> online</span>
+                        </div>
+                        @if (isLoggedIn)
+                        {
+                            <div class="auth-actions auth-actions--logged">
+                                @if (isAdmin)
+                                {
+                                    <a class="btn btn-sm btn-warning rounded-pill px-3 text-nowrap fw-semibold" asp-controller="Admin" asp-action="Dashboard">Quản trị &amp; Bảo mật</a>
+                                }
+                                @if (isStaffOrAdmin)
+                                {
+                                    <a class="btn btn-sm btn-outline-dark rounded-pill px-3 text-nowrap" asp-controller="Orders" asp-action="Manage">Bảng pha chế</a>
+                                }
+                                <a class="btn btn-sm btn-outline-secondary rounded-pill px-3 text-nowrap" asp-controller="Account" asp-action="Security" title="Mật khẩu mạnh &amp; 2FA">Bảo mật</a>
+                                <div class="auth-badge">
+                                    <span class="auth-badge__eyebrow">@roleLabel</span>
+                                    <strong>@currentUserName</strong>
+                                </div>
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn auth-btn auth-btn--outline">Đăng xuất</button>
+                                </form>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="auth-actions">
+                                <a class="btn auth-btn auth-btn--ghost" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                                <a class="btn btn-sm btn-dark rounded-pill px-3" asp-controller="Account" asp-action="Register">Đăng ký</a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container page-shell">
+        @if (TempData["AuthMessage"] is string authMessage)
+        {
+            <div class="auth-toast">@authMessage</div>
+        }
+        @if (TempData["AdminError"] is string adminError)
+        {
+            <div class="alert alert-danger mb-3" role="alert">@adminError</div>
+        }
+        @if (TempData["SecurityError"] is string secError)
+        {
+            <div class="alert alert-danger mb-3" role="alert">@secError</div>
+        }
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>&copy; 2026 - Coffee Nắng (CafeWeb Secure)</span>
+            <a asp-area="" asp-controller="Home" asp-action="Privacy">Chính sách Bảo mật &amp; An toàn Thông tin</a>
+        </div>
+    </footer>
+
+    <div id="realtimeToastStack" class="rt-toast-stack" aria-live="polite"></div>
+
+    <div id="cafeChatWidget" class="chat-widget" data-user-name="@(currentUserName ?? "")">
+        <button type="button" id="cafeChatToggle" class="chat-fab" aria-label="Mở chat trực tuyến">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Chat quán</span>
+            <span id="cafeChatUnread" class="chat-fab__badge" hidden>0</span>
+        </button>
+
+        <div class="chat-panel" role="dialog" aria-label="Chat trực tuyến Cà Phê Nắng">
+            <div class="chat-panel__header">
+                <div>
+                    <div class="chat-panel__title">Hỗ trợ trực tuyến</div>
+                    <div class="chat-panel__subtitle">
+                        <span class="realtime-dot"></span>
+                        Kết nối SignalR Realtime
+                    </div>
+                </div>
+                <button type="button" id="cafeChatClose" class="chat-panel__close" aria-label="Đóng khung chat">&times;</button>
+            </div>
+            <div class="chat-panel__rolebar">
+                <span class="small text-muted">Đang chat với tư cách:</span>
+                <strong class="small text-dark">@(isLoggedIn ? $"{currentUserName} ({roleLabel})" : "Khách hàng")</strong>
+            </div>
+            <div id="cafeChatMessages" class="chat-panel__messages">
+                <div class="chat-empty-hint">Đang kết nối trò chuyện trực tuyến...</div>
+            </div>
+            <form id="cafeChatForm" class="chat-panel__form">
+                <input id="cafeChatInput" type="text" class="form-control chat-panel__input" placeholder="Nhập tin nhắn..." maxlength="500" autocomplete="off" />
+                <button type="submit" class="btn btn-coffee chat-panel__send">Gửi</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/realtime.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

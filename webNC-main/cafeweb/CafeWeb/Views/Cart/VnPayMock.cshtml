@@ -1,0 +1,106 @@
+@{
+    ViewData["Title"] = "VNPay Sandbox (Giả lập) - Cổng thanh toán";
+    var displayAmount = ViewBag.DisplayAmount is decimal amt ? amt : 0m;
+    var txnRef = ViewBag.TxnRef as string ?? "";
+    var rawAmount = ViewBag.RawAmount as string ?? "0";
+    var orderInfo = ViewBag.OrderInfo as string ?? "";
+    var returnUrl = ViewBag.ReturnUrl as string ?? "";
+    var tmnCode = ViewBag.TmnCode as string ?? "CAFEMOCK";
+    var qrDataUri = ViewBag.VnPayQrDataUri as string ?? "";
+}
+
+<section class="checkout-hero mb-4">
+    <span class="checkout-hero__eyebrow">VNPay Sandbox Simulator</span>
+    <h1 class="checkout-hero__title">Cổng thanh toán VNPay</h1>
+    <p class="checkout-hero__subtitle">Quét mã VNPAY-QR hoặc chọn ngân hàng test bên dưới để hoàn tất thanh toán.</p>
+</section>
+
+<div class="row g-4 align-items-start">
+    <div class="col-lg-7">
+        <div class="checkout-card">
+            <div class="checkout-card__header">
+                <span class="checkout-step">VP</span>
+                <div>
+                    <h2 class="checkout-card__title">Phương thức thanh toán VNPay</h2>
+                    <p class="checkout-card__desc">Chọn VNPAY-QR hoặc ngân hàng nội địa rồi xác nhận giao dịch.</p>
+                </div>
+            </div>
+
+            <form asp-action="VnPayMockComplete" method="post" class="row g-3">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="txnRef" value="@txnRef" />
+                <input type="hidden" name="rawAmount" value="@rawAmount" />
+                <input type="hidden" name="orderInfo" value="@orderInfo" />
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                <div class="col-12">
+                    <label class="form-label checkout-label">Hình thức / Ngân hàng</label>
+                    <select name="bankCode" class="form-select checkout-input">
+                        <option value="VNPAYQR" selected>Ứng dụng quét mã VNPAY-QR</option>
+                        <option value="NCB">Ngân hàng NCB (Thẻ test: 9704198526191432198)</option>
+                        <option value="VCB">Ngân hàng Vietcombank (VCB)</option>
+                        <option value="MB">Ngân hàng Quân Đội (MB Bank)</option>
+                    </select>
+                </div>
+
+                <div class="col-12">
+                    <div class="order-meta-grid">
+                        <div class="order-meta-item">
+                            <span class="order-meta-item__label">Mã Merchant</span>
+                            <span class="order-meta-item__value">@tmnCode</span>
+                        </div>
+                        <div class="order-meta-item">
+                            <span class="order-meta-item__label">Mã tham chiếu (TxnRef)</span>
+                            <span class="order-meta-item__value">@txnRef</span>
+                        </div>
+                        <div class="order-meta-item" style="grid-column: 1 / -1;">
+                            <span class="order-meta-item__label">Nội dung thanh toán</span>
+                            <span class="order-meta-item__value">@orderInfo</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 d-flex flex-wrap gap-2 mt-4">
+                    <button type="submit" name="responseCode" value="00" class="btn btn-coffee btn-lg flex-grow-1">
+                        Xác nhận thanh toán thành công
+                    </button>
+                    <button type="submit" name="responseCode" value="24" class="btn btn-outline-danger btn-lg px-4">
+                        Hủy giao dịch
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <aside class="checkout-summary">
+            <div class="checkout-summary__head">
+                <h2 class="checkout-card__title mb-0">Mã VNPAY-QR</h2>
+                <span class="checkout-summary__count">Sandbox</span>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(qrDataUri))
+            {
+                <div class="vnpay-qr-box my-3">
+                    <img src="@qrDataUri" alt="Mã QR thanh toán VNPay" class="vnpay-qr-box__img" />
+                    <span class="vnpay-qr-box__caption">Quét mã VNPAY-QR hoặc bấm xác nhận bên trái</span>
+                </div>
+            }
+
+            <div class="checkout-summary__breakdown">
+                <div class="checkout-summary__row">
+                    <span>Đơn vị chấp nhận</span>
+                    <span>Coffee Nắng</span>
+                </div>
+                <div class="checkout-summary__row">
+                    <span>Loại tiền tệ</span>
+                    <span>VND</span>
+                </div>
+                <div class="checkout-summary__total">
+                    <span>Số tiền thanh toán</span>
+                    <strong>@displayAmount.ToString("N0") ₫</strong>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>

@@ -1,0 +1,283 @@
+﻿@model IEnumerable<CafeWeb.Models.CoffeeProduct>
+
+@{
+    ViewData["Title"] = "Cà Phê Nắng - Khám phá sức mạnh cà phê";
+}
+
+<!-- 1. Header & Hero Section -->
+<section class="hero-slider position-relative rounded-4 overflow-hidden mb-5 shadow-lg">
+    <div id="homeHeroCarousel" class="carousel slide carousel-fade hero-slider__carousel" data-bs-ride="carousel" data-bs-interval="3500" data-bs-pause="false">
+        <div class="carousel-inner">
+            <div class="carousel-item active">
+                <div class="hero-slide" style="background-image: url('https://images.unsplash.com/photo-1497935586351-b67a49e012bf?auto=format&fit=crop&w=1600&q=80');"></div>
+            </div>
+            <div class="carousel-item">
+                <div class="hero-slide" style="background-image: url('https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1600&q=80');"></div>
+            </div>
+            <div class="carousel-item">
+                <div class="hero-slide" style="background-image: url('https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1600&q=80');"></div>
+            </div>
+            <div class="carousel-item">
+                <div class="hero-slide" style="background-image: url('https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1600&q=80');"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hero-slider__overlay"></div>
+
+    <div class="hero-slider__content container py-5 text-center text-white">
+        <h1 class="display-3 fw-bold text-warning mb-3">Cà Phê Nắng</h1>
+        <h3 class="fst-italic fw-light mb-4">"Khám phá sức mạnh của cà phê đích thực"</h3>
+        <p class="col-md-8 mx-auto fs-5 mb-5 text-light">Từ những hạt cà phê được tuyển chọn kỹ lưỡng tại vùng cao nguyên, chúng tôi mang đến hương vị nguyên bản, đánh thức mọi giác quan của bạn.</p>
+        <div class="hero-slider__actions">
+            <a class="btn btn-warning btn-lg fw-bold hero-slider__action-btn" href="#products">Xem Menu</a>
+            <a class="btn btn-outline-light btn-lg fw-bold hero-slider__action-btn" href="#contact">Đặt bàn ngay</a>
+        </div>
+    </div>
+
+
+</section>
+
+<!-- 3. Our Story & Features Section -->
+<section id="story" class="mb-5">
+    <div class="row align-items-center g-5">
+        <div class="col-md-6">
+            <img src="https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=800&q=80" class="img-fluid rounded-4 shadow-sm" alt="Câu chuyện của Nắng" />
+        </div>
+        <div class="col-md-6">
+            <h2 class="fw-bold mb-3">Câu chuyện của Nắng</h2>
+            <p class="fs-5 text-muted">Hành trình từ nông trại đến ly cà phê của bạn.</p>
+            <p class="mb-4">Chúng tôi bắt đầu với một đam mê giản dị: mang lại ly cà phê sạch, nguyên bản nhất. Từng hạt cà phê tại Nắng đều được thu hoạch thủ công, rang xay theo công thức bí truyền để giữ trọn vẹn hương vị tự nhiên của đại ngàn.</p>
+            
+            <h4 class="fw-bold mb-3">Điểm khác biệt của chúng tôi</h4>
+            <ul class="list-unstyled fs-6">
+                <li class="mb-2">✨ <strong>Hạt cà phê thượng hạng:</strong> 100% Organic từ nông trại Cầu Đất.</li>
+                <li class="mb-2">✨ <strong>Hương vị độc đáo:</strong> Công thức pha chế độc quyền, cân bằng hoàn hảo.</li>
+                <li class="mb-2">✨ <strong>Không gian thư giãn:</strong> Thiết kế mộc mạc, yên tĩnh giữa lòng phố thị.</li>
+                <li class="mb-2">✨ <strong>Giao hàng siêu tốc:</strong> Đảm bảo hương vị trọn vẹn khi đến tay bạn.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- 7. AI Chat Box (An toàn chống XSS, không dùng inline script/onclick để tương thích CSP chặt chẽ) -->
+<div class="position-fixed bottom-0 end-0 m-4" style="z-index: 1050;">
+    <button type="button" id="chatToggleBtn" class="btn btn-warning btn-lg rounded-circle shadow-lg d-flex justify-content-center align-items-center" style="width: 60px; height: 60px;" aria-label="Mở trợ lý Nắng AI">
+        <span class="fs-3">💬</span>
+    </button>
+
+    <div id="chatWindow" class="card shadow-lg d-none" style="width: 350px; position: absolute; bottom: 80px; right: 0;">
+        <div class="card-header bg-dark text-warning fw-bold d-flex justify-content-between align-items-center">
+            <span>☕ Nắng AI</span>
+            <button type="button" id="chatCloseBtn" class="btn-close btn-close-white" aria-label="Close"></button>
+        </div>
+        <div class="card-body" style="height: 300px; overflow-y: auto; background-color: #f8f9fa;" id="chatBody">
+            <div class="d-flex flex-row justify-content-start mb-3">
+                <div class="p-3 border bg-white rounded-4 shadow-sm">
+                    <p class="small mb-0">Chào bạn! Mình là trợ lý ảo của Cà Phê Nắng. Bạn cần tư vấn chọn đồ uống hay đặt bàn ạ?</p>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer text-muted d-flex justify-content-start align-items-center p-3 bg-white">
+            <input type="text" class="form-control form-control-sm me-2 border-dark" id="chatInput" placeholder="Nhập tin nhắn..." maxlength="300" autocomplete="off">
+            <button type="button" id="chatSendBtn" class="btn btn-dark btn-sm px-3">Gửi</button>
+        </div>
+    </div>
+</div>
+
+<script id="productsCatalogJson" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model))</script>
+
+<!-- 4. Menu Section -->
+<section id="products" class="mb-5 bg-light p-4 rounded-4 shadow-sm">
+    <div class="text-center mb-5 mt-3">
+        <h2 class="fw-bold display-6">Thực đơn Đặc trưng</h2>
+        <p class="text-muted fs-5">Những món đồ uống được yêu thích nhất (Signature) tại Nắng.</p>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        @foreach (var product in Model)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0 product-card overflow-hidden">
+                    <img src="@product.ImageUrl" class="card-img-top product-img" alt="@product.Name" style="height: 250px; object-fit: cover;" />
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title fw-bold">@product.Name</h5>
+                        <p class="card-text text-muted">@product.Description</p>
+                        <p class="text-warning fw-bold fs-4 mb-3">@product.Price.ToString("N0") ₫</p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a class="btn btn-outline-secondary" href="@Url.Action("Details", "Products", new { id = product.Id })">Chi tiết</a>
+                            <form method="post" asp-controller="Cart" asp-action="Add" class="flex-grow-1">
+                                <input type="hidden" name="productId" value="@product.Id" />
+                                <input type="hidden" name="quantity" value="1" />
+                                <button type="submit" class="btn btn-dark w-100">Thêm vào giỏ</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<style>
+    .hero-slider {
+        min-height: 34rem;
+        background: #1f1610;
+    }
+
+    .hero-slider__carousel .carousel-item {
+        transition: opacity 1.35s ease-in-out;
+    }
+
+    .hero-slide {
+        min-height: 34rem;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: cover;
+        transform: scale(1.04);
+        transition: transform 4.2s ease-out;
+    }
+
+    .hero-slider__carousel .carousel-item.active .hero-slide {
+        transform: scale(1);
+    }
+
+    .hero-slider__overlay {
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(rgba(18, 12, 8, 0.5), rgba(18, 12, 8, 0.68)),
+            radial-gradient(circle at top right, rgba(217, 179, 140, 0.24), transparent 28%);
+        z-index: 1;
+    }
+
+    .hero-slider__content {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .hero-slider__actions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .hero-slider__action-btn {
+        min-width: 11.5rem;
+        padding-left: 1.75rem !important;
+        padding-right: 1.75rem !important;
+        border-radius: 999px;
+        box-shadow: 0 14px 28px rgba(15, 10, 7, 0.18);
+    }
+
+    .hero-slider__dots {
+        position: absolute;
+        z-index: 3;
+        bottom: 1.25rem;
+        margin-bottom: 0;
+    }
+
+    .hero-slider__dots button {
+        width: 0.8rem !important;
+        height: 0.8rem !important;
+        border-radius: 50%;
+        border-top: 0 !important;
+        border-bottom: 0 !important;
+        background-color: rgba(255, 248, 239, 0.55) !important;
+    }
+
+    .hero-slider__dots .active {
+        background-color: #ffc107 !important;
+    }
+
+    .product-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.2) !important;
+    }
+    .product-img {
+        transition: transform 0.3s ease;
+    }
+    .product-card:hover .product-img {
+        transform: scale(1.05);
+    }
+
+    @@media (max-width: 767.98px) {
+        .hero-slider,
+        .hero-slide {
+            min-height: 28rem;
+        }
+
+        .hero-slider__actions {
+            width: 100%;
+            flex-direction: row;
+            gap: 0.85rem;
+        }
+
+        .hero-slider__action-btn {
+            min-width: 10rem;
+        }
+    }
+</style>
+
+<!-- 5. Offer & Reviews Section -->
+<section id="offers" class="mb-5">
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="p-5 rounded-4 bg-warning text-dark h-100 d-flex flex-column justify-content-center">
+                <h2 class="fw-bold display-6 mb-3">Ưu đãi Khai trương!</h2>
+                <p class="fs-5 mb-4">Giảm ngay <strong>20%</strong> cho đơn hàng đầu tiên và tặng kèm bánh quy bơ thủ công cho hóa đơn trên 100k.</p>
+                <div><a href="#products" class="btn btn-dark btn-lg px-4">Đặt món ngay</a></div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="p-5 rounded-4 border bg-white h-100">
+                <h3 class="fw-bold mb-4">Khách hàng nói gì?</h3>
+                <figure class="mb-4">
+                    <blockquote class="blockquote fs-6">
+                        <p>"Cà phê muối ở đây thực sự xuất sắc, lớp kem béo ngậy kết hợp với vị cà phê đậm đà tạo nên hương vị khó quên."</p>
+                    </blockquote>
+                    <figcaption class="blockquote-footer mt-1">Mai Lan, <cite title="Source Title">Thực khách</cite></figcaption>
+                </figure>
+                <figure class="mb-0">
+                    <blockquote class="blockquote fs-6">
+                        <p>"Không gian quán mộc mạc siêu chill. Hôm nào lười ra quán gọi ship thì đồ uống vẫn giao tới rất nhanh, giữ nguyên vị. 10 điểm!"</p>
+                    </blockquote>
+                    <figcaption class="blockquote-footer mt-1">Tuấn Anh, <cite title="Source Title">Thực khách</cite></figcaption>
+                </figure>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 6. Contact & Footer Section -->
+<section id="contact" class="p-5 bg-dark text-white rounded-4 text-center">
+    <h2 class="fw-bold mb-4 text-warning">Ghé thăm Cà Phê Nắng</h2>
+    <div class="row fs-5">
+        <div class="col-md-4 mb-3 mb-md-0">
+            <p class="mb-1 fw-bold">📍 Địa chỉ</p>
+            <p class="text-light fs-6">235 Hoàng Quốc Việt, Nghĩa Đô, Hà Nội</p>
+        </div>
+        <div class="col-md-4 mb-3 mb-md-0">
+            <p class="mb-1 fw-bold">📞 Hotline</p>
+            <p class="text-light fs-6">0909 123 456</p>
+        </div>
+        <div class="col-md-4">
+            <p class="mb-1 fw-bold">✉️ Email</p>
+            <p class="text-light fs-6">hello@caphenang.vn</p>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/ai-chat.js" asp-append-version="true"></script>
+}
