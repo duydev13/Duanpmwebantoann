@@ -116,9 +116,24 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-    // Giới hạn toàn cục theo từng IP: 100 request / phút
+    // Giới hạn toàn cục theo từng IP: 100 request / phút (bỏ qua file tĩnh để không gây chặn nhầm khi duyệt trang)
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
     {
+        if (HttpMethods.IsGet(httpContext.Request.Method) || HttpMethods.IsHead(httpContext.Request.Method))
+        {
+            var path = httpContext.Request.Path.Value ?? string.Empty;
+            if (path.StartsWith("/css/", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("/js/", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("/images/", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("/lib/", StringComparison.OrdinalIgnoreCase) ||
+                path.Equals("/favicon.ico", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ||
+                path.EndsWith(".js", StringComparison.OrdinalIgnoreCase))
+            {
+                return RateLimitPartition.GetNoLimiter("static");
+            }
+        }
+
         var ip = SecurityAuditService.GetClientIp(httpContext);
         return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
         {
@@ -153,8 +168,10 @@ builder.Services.AddRateLimiter(options =>
             $"IP {ip} vượt quá ngưỡng tần suất truy cập cho phép tại {context.HttpContext.Request.Path}.");
 
         context.HttpContext.Response.Headers.RetryAfter = "60";
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
         await context.HttpContext.Response.WriteAsync(
             "Quá nhiều yêu cầu từ địa chỉ IP của bạn. Vui lòng thử lại sau 60 giây (HTTP 429).",
+            System.Text.Encoding.UTF8,
             cancellationToken);
     };
 });
